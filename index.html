@@ -31,6 +31,15 @@
 .jam-open{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid #46705a;color:#b5e5c5;background:#1c2d26;text-decoration:none;font-weight:650;white-space:nowrap}.jam-open:hover{background:#294136;border-color:#96d4ad}
 .jam-source{display:flex;align-items:center;gap:8px;margin-top:8px}.jam-source input{flex:1;min-width:0}.jam-source button{flex:none;min-height:44px;white-space:nowrap;font-size:13px}.jam-status{margin-top:10px;overflow-wrap:anywhere}.jam-actions{margin-top:12px}
 @media(max-width:620px){.jam-panel{align-items:stretch;flex-direction:column;gap:9px;padding:12px 14px}.jam-panel-actions{flex-wrap:wrap}.jam-panel-actions button,.jam-panel-actions a{flex:1}.jam-source{flex-wrap:wrap}.jam-source input{flex-basis:100%}.jam-source button{flex:1}}
+/* Spotify-hosted player — opened by the user and independent of the practice timer. */
+.jam-panel{flex-direction:column;align-items:stretch;gap:12px}
+.jam-panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jam-panel-info{flex:1 1 180px}
+.jam-panel-actions{flex:0 1 auto}
+.jam-embed{min-width:0}
+.jam-embed iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
+.jam-embed-help{margin-top:6px;font-size:12px;color:var(--muted)}
+@media(max-width:620px){.jam-panel-top{flex-direction:column;align-items:stretch;gap:9px}.jam-panel-info{flex:0 1 auto}.jam-panel-actions{flex:0 1 auto}}
 </style>
 </head>
 <body>
@@ -44,12 +53,13 @@
 <path d="M47 71V33H65C78 33 84 40 84 48C84 55 80 59 74 61L85 71H70L59 58V71Z M59 43V52H65Q72 52 72 47Q72 43 65 43Z" fill="#edb15f" fill-rule="evenodd"/>
 </g></svg><div class="brandtext"><h1>Riff Roulette</h1><p class="tagline">Familiar riffs. Fresh solos.</p></div></div>
 <nav class="tabs" aria-label="App sections" role="tablist"><button role="tab" id="practiceTab" aria-controls="practiceView" aria-selected="true">Practice</button><button role="tab" id="libraryTab" aria-controls="libraryView" aria-selected="false">Song library <span class="tabcount" id="tabCount">0</span></button></nav>
-<span class="app-version" id="appVersion" aria-label="App version 1.2.0">v1.2.0</span>
+<span class="app-version" id="appVersion" aria-label="App version 1.3.0">v1.3.0</span>
 </header>
 <section id="practiceView" role="tabpanel" aria-labelledby="practiceTab">
 <div class="card jam-panel" id="jamPanel" hidden>
- <div class="jam-panel-info"><div class="jam-panel-label">Backing track · Spotify</div><div class="jam-panel-title" id="jamTrackTitle" aria-live="polite">Choose a backing track</div><div class="jam-panel-artist" id="jamTrackArtist"></div></div>
- <div class="jam-panel-actions"><button type="button" id="jamRandom" disabled>↻ Random track</button><a class="jam-open" id="jamOpenTrack" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify ↗</a></div>
+ <div class="jam-panel-top"><div class="jam-panel-info"><div class="jam-panel-label">Backing track · Spotify</div><div class="jam-panel-title" id="jamTrackTitle" aria-live="polite">Choose a backing track</div><div class="jam-panel-artist" id="jamTrackArtist"></div></div>
+ <div class="jam-panel-actions"><button type="button" id="jamRandom" disabled>↻ Random track</button><button type="button" id="jamShowPlayer" aria-expanded="false" aria-controls="jamEmbed" disabled>Show player</button><a class="jam-open" id="jamOpenTrack" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify ↗</a></div></div>
+ <div class="jam-embed" id="jamEmbed" hidden><div id="jamEmbedFrame"></div><p class="jam-embed-help">Spotify controls playback. If only a preview is available, use Open in Spotify.</p></div>
 </div>
 <div class="grid">
 <aside class="card settings">
@@ -78,7 +88,7 @@
 <div class="playlistbox"><div class="playlisthead"><div><span class="spotifylabel">Spotify playlist</span><h3>Drop In Dirty Riffs</h3><p class="small muted" id="playlistMessage">102-track snapshot · 28 Dec 2026</p></div><a href="https://open.spotify.com/playlist/66aobBzRViIL5jrNeufxXp" target="_blank" rel="noopener noreferrer">Open playlist ↗</a></div><details id="spotifySetup"><summary>Connect Spotify for live refreshes</summary><p class="muted small setupcopy">The bundled playlist works offline. For live updates, Spotify requires your own Personal Web API app and a registered redirect URL. The app owner needs Spotify Premium.</p><ol class="spotify-steps"><li>Open this HTML page through HTTPS (e.g. GitHub Pages) or the local server described below.</li><li>In the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>, create a Personal app named Riff Roulette. Register the exact redirect URL shown here and select Web API if prompted.</li><li>Copy its Client ID into the field below, then connect and approve read-only sign-in. No Client Secret is needed.</li></ol><label for="redirectURL">Redirect URL</label><div class="spotify-redirect"><input readonly id="redirectURL"><button type="button" id="copyRedirect">Copy</button></div><label>Spotify Client ID<input id="spotifyClient" placeholder="Paste your app’s Client ID" autocomplete="off" spellcheck="false"></label><label class="checklabel"><input type="checkbox" id="rememberSpotify"> Remember connection on this browser (stores a read-only refresh token locally)</label><label class="checklabel"><input type="checkbox" id="autoSpotify" checked> Automatically check for changes to both playlists every 60 seconds while open</label><div class="actions"><button id="connectSpotify" class="primary">Connect Spotify</button><button id="refreshSpotify" disabled>Refresh playlist</button><button id="disconnectSpotify" class="ghost" disabled>Disconnect</button></div><p id="spotifyStatus" class="small muted" role="status"></p></details></div>
 <div class="playlistbox" id="jamPlaylistBox">
  <div class="playlisthead"><div><span class="spotifylabel">Backing tracks</span><h3 id="jamPlaylistName">Jam track playlist</h3><p class="small muted" id="jamPlaylistInfo">No playlist selected</p></div><a id="jamOpenPlaylist" target="_blank" rel="noopener noreferrer" hidden>Open playlist ↗</a></div>
- <p class="small muted" style="margin:10px 0">Choose a second public Spotify playlist containing backing tracks. Riff Roulette suggests a random track for you to open and play independently in Spotify.</p>
+ <p class="small muted" style="margin:10px 0">Choose a second public Spotify playlist containing backing tracks. Riff Roulette suggests a random backing track. Play it using the optional Spotify player or open it in Spotify.</p>
  <label for="jamPlaylistInput">Spotify playlist link</label>
  <div class="jam-source"><input id="jamPlaylistInput" type="text" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" spellcheck="false"><button type="button" class="primary" id="jamLoad">Load playlist</button></div>
  <div class="actions jam-actions"><button type="button" id="jamRefresh" disabled>Refresh jam tracks</button><button type="button" class="ghost" id="jamRemove" disabled>Remove playlist</button></div>
@@ -322,6 +332,7 @@ const SPOTIFY_AUTH="riff-roulette-spotify-auth-v1", SPOTIFY_PKCE="riff-roulette-
 const SPOTIFY_POLL_MS=60000;
 let spotifyBusy=false,spotifyGeneration=0,spotifyNextCheck=0,spotifyRetryAt=0;
 let jamBusy=false,jamGeneration=0,jamNextCheck=0,jamSnapshot="",jamPlaylistName="",jamTracks=[],jamSelectedId="",jamCheckedAt="",jamLoaded=false,jamStatus="";
+let jamEmbedOpen=false,jamEmbedTrackId="";
 function playlistIdFromInput(raw){
  const value=String(raw||"").trim();
  if(/^[A-Za-z0-9]{22}$/.test(value))return value;
@@ -330,12 +341,35 @@ function playlistIdFromInput(raw){
 }
 function jamPlaylistURL(){return "https://open.spotify.com/playlist/"+settings.jamPlaylistId}
 function resetJamSession(){
+ jamEmbedOpen=false;
  jamGeneration++;jamNextCheck=0;jamSnapshot="";jamPlaylistName="";jamTracks=[];jamSelectedId="";jamCheckedAt="";jamLoaded=false;jamStatus="";
 }
 function pickJamTrack(){
  const pool=jamTracks.length>1?jamTracks.filter(x=>x.spotifyId!==jamSelectedId):jamTracks;
  const track=pool[Math.floor(Math.random()*pool.length)];
  jamSelectedId=track?.spotifyId||"";renderJamUI();
+}
+function renderJamEmbed(selected){
+ const valid=selected&&/^[A-Za-z0-9]{22}$/.test(selected.spotifyId);
+ if(!valid)jamEmbedOpen=false;
+ const expanded=!!(valid&&jamEmbedOpen),button=$("jamShowPlayer"),host=$("jamEmbedFrame");
+ button.disabled=!valid;
+ button.textContent=expanded?"Close player":"Show player";
+ button.setAttribute("aria-expanded",String(expanded));$("jamEmbed").hidden=!expanded;
+ if(!expanded){
+   if(jamEmbedTrackId){host.replaceChildren();jamEmbedTrackId=""}
+   return;
+ }
+ // Reuse the same iframe on timer ticks and playlist refreshes. Only the
+ // user's backing-track choice determines its content; no audio is accessed.
+ if(jamEmbedTrackId===selected.spotifyId)return;
+ const frame=document.createElement("iframe");
+ frame.title="Spotify player – "+cleanTitle(selected.song);
+ frame.setAttribute("allow","autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+ frame.setAttribute("allowfullscreen","");
+ frame.setAttribute("loading","lazy");
+ frame.src="https://open.spotify.com/embed/track/"+selected.spotifyId;
+ host.replaceChildren(frame);jamEmbedTrackId=selected.spotifyId;
 }
 function renderJamUI(){
  const id=settings.jamPlaylistId,configured=!!id,auth=authState(),available=canConnect(),busy=jamBusy||spotifyBusy;
@@ -355,6 +389,7 @@ function renderJamUI(){
  $("jamRandom").disabled=!jamTracks.length||jamBusy;
  const open=$("jamOpenTrack");open.hidden=!configured;
  if(configured){open.href=selected?selected.link:jamPlaylistURL();open.textContent=selected?"Open in Spotify ↗":"Open playlist ↗"}else open.removeAttribute("href");
+ renderJamEmbed(selected);
 }
 function saveJamPlaylist(){
  const id=playlistIdFromInput($("jamPlaylistInput").value);
@@ -533,6 +568,7 @@ $("spotifyClient").onchange=()=>{const id=$("spotifyClient").value.trim();if(id!
 $("rememberSpotify").onchange=()=>{const auth=authState();settings.rememberSpotify=$("rememberSpotify").checked;if(auth)storeAuth(auth);else if(!settings.rememberSpotify)wipeStore(getStore("localStorage"),SPOTIFY_AUTH);save()};
 $("jamPlaylistInput").value=settings.jamPlaylistId?jamPlaylistURL():"";
 $("jamLoad").onclick=saveJamPlaylist;$("jamRefresh").onclick=()=>syncJamPlaylist(true);$("jamRemove").onclick=removeJamPlaylist;$("jamRandom").onclick=pickJamTrack;
+$("jamShowPlayer").onclick=()=>{jamEmbedOpen=!jamEmbedOpen;renderJamUI()};
 $("jamPlaylistInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("jamLoad").disabled){e.preventDefault();saveJamPlaylist()}});
 spotifyStartup().catch(()=>{spotifyBusy=false;spotifyUI("Spotify is unavailable. Your offline library remains ready.")});
 </script>
