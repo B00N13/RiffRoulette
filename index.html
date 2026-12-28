@@ -40,6 +40,15 @@
 .jam-embed iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
 .jam-embed-help{margin-top:6px;font-size:12px;color:var(--muted)}
 @media(max-width:620px){.jam-panel-top{flex-direction:column;align-items:stretch;gap:9px}.jam-panel-info{flex:0 1 auto}.jam-panel-actions{flex:0 1 auto}}
+/* Personal Spotify Web Playback SDK. Its controls do not drive the riff timer. */
+.jam-full{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px;min-width:0}
+.jam-full-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.jam-sdk-status{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.jam-sdk-now{font-size:13px;color:var(--text);overflow-wrap:anywhere}
+.jam-sdk-progress{height:5px;background:#363d46;border-radius:6px;overflow:hidden}.jam-sdk-progress>span{display:block;height:100%;width:0;background:var(--accent);border-radius:6px}
+.jam-sdk-times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.jam-sdk-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.jam-sdk-controls button{font-size:13px;min-height:38px;padding:8px 12px}.jam-sdk-volume{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:140px;font-size:13px}.jam-sdk-volume input{width:100px;min-height:26px;padding:0;margin:0;accent-color:var(--accent)}
+@media(max-width:620px){.jam-sdk-controls button{flex:1}.jam-sdk-volume{margin-left:0;flex:1 1 100%}.jam-sdk-volume input{width:100%;flex:1}}
 </style>
 </head>
 <body>
@@ -53,12 +62,20 @@
 <path d="M47 71V33H65C78 33 84 40 84 48C84 55 80 59 74 61L85 71H70L59 58V71Z M59 43V52H65Q72 52 72 47Q72 43 65 43Z" fill="#edb15f" fill-rule="evenodd"/>
 </g></svg><div class="brandtext"><h1>Riff Roulette</h1><p class="tagline">Familiar riffs. Fresh solos.</p></div></div>
 <nav class="tabs" aria-label="App sections" role="tablist"><button role="tab" id="practiceTab" aria-controls="practiceView" aria-selected="true">Practice</button><button role="tab" id="libraryTab" aria-controls="libraryView" aria-selected="false">Song library <span class="tabcount" id="tabCount">0</span></button></nav>
-<span class="app-version" id="appVersion" aria-label="App version 1.3.1">v1.3.1</span>
+<span class="app-version" id="appVersion" aria-label="App version 1.4.0">v1.4.0</span>
 </header>
 <section id="practiceView" role="tabpanel" aria-labelledby="practiceTab">
 <div class="card jam-panel" id="jamPanel" hidden>
  <div class="jam-panel-top"><div class="jam-panel-info"><div class="jam-panel-label">Backing track · Spotify</div><div class="jam-panel-title" id="jamTrackTitle" aria-live="polite">Choose a backing track</div><div class="jam-panel-artist" id="jamTrackArtist"></div></div>
- <div class="jam-panel-actions"><button type="button" id="jamRandom" disabled>↻ Random track</button><button type="button" id="jamShowPlayer" aria-expanded="false" aria-controls="jamEmbed" disabled>Show player</button><a class="jam-open" id="jamOpenTrack" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify ↗</a></div></div>
+ <div class="jam-panel-actions"><button type="button" id="jamRandom" disabled>↻ Random track</button><button type="button" id="jamFullPlayer" aria-expanded="false" aria-controls="jamFull" disabled>Full player</button><button type="button" id="jamShowPlayer" aria-expanded="false" aria-controls="jamEmbed" disabled>Preview</button><a class="jam-open" id="jamOpenTrack" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify ↗</a></div></div>
+ <div class="jam-full" id="jamFull" hidden>
+ <div class="jam-full-head"><span class="spotifylabel">Spotify full playback · Personal use</span><span class="jam-sdk-status" id="sdkStatus" role="status">Not connected</span></div>
+ <div class="jam-sdk-now" id="sdkNowPlaying" hidden></div>
+ <div class="jam-sdk-progress" id="sdkProgress" role="progressbar" aria-label="Spotify track playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="sdkProgressFill"></span></div>
+ <div class="jam-sdk-times"><span id="sdkElapsed">0:00</span><span id="sdkDuration">0:00</span></div>
+ <div class="jam-sdk-controls"><button class="primary" type="button" id="sdkPlay" disabled>▶ Play selected track</button><button type="button" id="sdkToggle" disabled>Pause</button><button type="button" id="sdkRetry" hidden>Retry connection</button><label class="jam-sdk-volume" for="sdkVolume">Volume <input type="range" id="sdkVolume" min="0" max="100" value="70" disabled></label></div>
+ <p class="jam-embed-help">Premium required. Playback uses Spotify and runs independently of the practice timer. If it is unavailable, use Preview or Open in Spotify.</p>
+</div>
  <div class="jam-embed" id="jamEmbed" hidden><div id="jamEmbedFrame"></div><p class="jam-embed-help">Spotify controls playback. If only a preview is available, use Open in Spotify.</p></div>
 </div>
 <div class="grid">
@@ -85,7 +102,7 @@
 </section>
 <section id="libraryView" class="card libcard" role="tabpanel" aria-labelledby="libraryTab" hidden>
 <div class="libtop"><div><h2>Your song library</h2><p class="muted small">Song references from your playlist. Untick any song to exclude it from practice.</p></div><div class="actions"><button class="primary" id="add">+ Add reference</button><button id="importBtn">Import</button><button id="exportBtn">Export</button><input type="file" id="importFile" accept=".json,application/json" hidden></div></div>
-<div class="playlistbox"><div class="playlisthead"><div><span class="spotifylabel">Spotify playlist</span><h3>Drop In Dirty Riffs</h3><p class="small muted" id="playlistMessage">102-track snapshot · 28 Dec 2026</p></div><a href="https://open.spotify.com/playlist/66aobBzRViIL5jrNeufxXp" target="_blank" rel="noopener noreferrer">Open playlist ↗</a></div><details id="spotifySetup"><summary>Connect Spotify for live refreshes</summary><p class="muted small setupcopy">The bundled playlist works offline. For live updates, Spotify requires your own Personal Web API app and a registered redirect URL. The app owner needs Spotify Premium.</p><ol class="spotify-steps"><li>Open this HTML page through HTTPS (e.g. GitHub Pages) or the local server described below.</li><li>In the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>, create a Personal app named Riff Roulette. Register the exact redirect URL shown here and select Web API if prompted.</li><li>Copy its Client ID into the field below, then connect and approve read-only sign-in. No Client Secret is needed.</li></ol><label for="redirectURL">Redirect URL</label><div class="spotify-redirect"><input readonly id="redirectURL"><button type="button" id="copyRedirect">Copy</button></div><label>Spotify Client ID<input id="spotifyClient" placeholder="Paste your app’s Client ID" autocomplete="off" spellcheck="false"></label><label class="checklabel"><input type="checkbox" id="rememberSpotify"> Remember connection on this browser (stores a read-only refresh token locally)</label><label class="checklabel"><input type="checkbox" id="autoSpotify" checked> Automatically check for changes to both playlists every 60 seconds while open</label><div class="actions"><button id="connectSpotify" class="primary">Connect Spotify</button><button id="refreshSpotify" disabled>Refresh playlist</button><button id="disconnectSpotify" class="ghost" disabled>Disconnect</button></div><p id="spotifyStatus" class="small muted" role="status"></p></details></div>
+<div class="playlistbox"><div class="playlisthead"><div><span class="spotifylabel">Spotify playlist</span><h3>Drop In Dirty Riffs</h3><p class="small muted" id="playlistMessage">102-track snapshot · 28 Dec 2026</p></div><a href="https://open.spotify.com/playlist/66aobBzRViIL5jrNeufxXp" target="_blank" rel="noopener noreferrer">Open playlist ↗</a></div><details id="spotifySetup"><summary>Connect Spotify for live refreshes</summary><p class="muted small setupcopy">The bundled playlist works offline. For live updates, Spotify requires your own Personal Web API app and a registered redirect URL. The app owner needs Spotify Premium.</p><ol class="spotify-steps"><li>Open this HTML page through HTTPS (e.g. GitHub Pages) or the local server described below.</li><li>In the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>, create a Personal app named Riff Roulette. Register the exact redirect URL shown here and select Web API if prompted.</li><li>Copy its Client ID into the field below, then connect and approve read-only sign-in. No Client Secret is needed. Full playback is optional and requests additional permissions when you enable it.</li></ol><label for="redirectURL">Redirect URL</label><div class="spotify-redirect"><input readonly id="redirectURL"><button type="button" id="copyRedirect">Copy</button></div><label>Spotify Client ID<input id="spotifyClient" placeholder="Paste your app’s Client ID" autocomplete="off" spellcheck="false"></label><label class="checklabel"><input type="checkbox" id="rememberSpotify"> Remember connection on this browser (stores your Spotify refresh token locally)</label><label class="checklabel"><input type="checkbox" id="autoSpotify" checked> Automatically check for changes to both playlists every 60 seconds while open</label><div class="actions"><button id="connectSpotify" class="primary">Connect Spotify</button><button id="refreshSpotify" disabled>Refresh playlist</button><button id="disconnectSpotify" class="ghost" disabled>Disconnect</button></div><p id="spotifyStatus" class="small muted" role="status"></p></details></div>
 <div class="playlistbox" id="jamPlaylistBox">
  <div class="playlisthead"><div><span class="spotifylabel">Backing tracks</span><h3 id="jamPlaylistName">Jam track playlist</h3><p class="small muted" id="jamPlaylistInfo">No playlist selected</p></div><a id="jamOpenPlaylist" target="_blank" rel="noopener noreferrer" hidden>Open playlist ↗</a></div>
  <p class="small muted" style="margin:10px 0">Choose a second public Spotify playlist containing backing tracks. Riff Roulette suggests a random backing track. Play it using the optional Spotify player or open it in Spotify.</p>
@@ -335,6 +352,121 @@ const SPOTIFY_POLL_MS=60000;
 let spotifyBusy=false,spotifyGeneration=0,spotifyNextCheck=0,spotifyRetryAt=0;
 let jamBusy=false,jamGeneration=0,jamNextCheck=0,jamSnapshot="",jamPlaylistName="",jamTracks=[],jamSelectedId="",jamCheckedAt="",jamLoaded=false,jamStatus="";
 let jamEmbedOpen=false,jamEmbedTrackId="";
+const PLAYBACK_SCOPES=["streaming","user-modify-playback-state","user-read-playback-state","user-read-email","user-read-private"];
+let authEpoch=0,tokenRefreshPromise=null;
+let sdkOpen=false,sdkPlayer=null,sdkDevice="",sdkState=null,sdkStateAt=0,sdkGeneration=0,sdkConnecting=false,sdkCommandBusy=false,sdkStatus="Not connected",sdkReadyTimer=0,sdkLoadPromise=null;
+function hasPlaybackAuth(){const scopes=new Set(String(authState()?.scope||"").split(/\s+/));return scopes.has("streaming")&&scopes.has("user-modify-playback-state")}
+function sdkTime(ms){const n=Math.max(0,Math.floor((Number(ms)||0)/1000));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")}
+function sdkProgress(){
+ const duration=sdkState?.duration||0;
+ const elapsed=Math.min(duration,Math.max(0,(sdkState?.position||0)+(sdkState&&!sdkState.paused?performance.now()-sdkStateAt:0)));
+ const percent=duration?Math.round(elapsed/duration*100):0;
+ $("sdkElapsed").textContent=sdkTime(elapsed);$("sdkDuration").textContent=sdkTime(duration);
+ $("sdkProgressFill").style.width=percent+"%";$("sdkProgress").setAttribute("aria-valuenow",String(percent));
+}
+function renderFullPlayer(selected=jamTracks.find(x=>x.spotifyId===jamSelectedId)){
+ const authorized=hasPlaybackAuth(),valid=!!selected&&/^[A-Za-z0-9]{22}$/.test(selected.spotifyId);
+ const button=$("jamFullPlayer");button.disabled=!sdkOpen&&(!valid||!canConnect()||(!authorized&&(spotifyBusy||jamBusy)));
+ button.textContent=sdkOpen?"Close full player":authorized?"Full player":"Enable full player";
+ button.setAttribute("aria-expanded",String(sdkOpen));$("jamFull").hidden=!sdkOpen;
+ if(!sdkOpen)return;
+ $("sdkStatus").textContent=sdkStatus;
+ const actual=sdkState?.track;
+ $("sdkNowPlaying").hidden=!actual;
+ $("sdkNowPlaying").textContent=actual?(sdkState.paused?"Paused: ":"Playing: ")+actual.name+(actual.artist?" — "+actual.artist:""):"";
+ $("sdkPlay").disabled=!valid||!sdkDevice||sdkCommandBusy;
+ $("sdkPlay").textContent=actual?.id===selected?.spotifyId?"↻ Restart selected track":"▶ Play selected track";
+ $("sdkToggle").disabled=!sdkDevice||!sdkState||sdkCommandBusy;
+ $("sdkToggle").textContent=sdkState?.paused?"▶ Resume":"Ⅱ Pause";
+ $("sdkVolume").disabled=!sdkDevice;
+ $("sdkRetry").hidden=sdkConnecting||!!sdkDevice;
+ sdkProgress();
+}
+function closeFullPlayer(){
+ sdkGeneration++;clearTimeout(sdkReadyTimer);sdkReadyTimer=0;
+ const player=sdkPlayer;sdkPlayer=null;sdkOpen=false;sdkDevice="";sdkState=null;sdkConnecting=false;sdkCommandBusy=false;sdkStatus="Not connected";
+ if(player)try{player.disconnect()}catch{}
+}
+function spotifySDK(){
+ if(window.Spotify?.Player)return Promise.resolve(window.Spotify);
+ if(sdkLoadPromise)return sdkLoadPromise;
+ const promise=new Promise((resolve,reject)=>{
+   let script=document.createElement("script"),settled=false;
+   const finish=(err)=>{if(settled)return;settled=true;clearTimeout(timer);if(err){script.remove();reject(err)}else resolve(window.Spotify)};
+   const timer=setTimeout(()=>finish(Error("Spotify SDK did not load. Check your browser or content blocker.")),20000);
+   window.onSpotifyWebPlaybackSDKReady=()=>window.Spotify?.Player?finish():finish(Error("Spotify player is unavailable."));
+   script.src="https://sdk.scdn.co/spotify-player.js";script.async=true;script.onerror=()=>finish(Error("Spotify SDK could not be loaded."));
+   document.head.appendChild(script);
+ });
+ sdkLoadPromise=promise;
+ promise.catch(()=>{if(sdkLoadPromise===promise)sdkLoadPromise=null});
+ return promise;
+}
+function sdkError(message,fatal=false){
+ if(fatal){clearTimeout(sdkReadyTimer);sdkReadyTimer=0;sdkConnecting=false;sdkDevice=""}
+ sdkStatus=message;sdkCommandBusy=false;renderFullPlayer();
+}
+async function openFullPlayer(){
+ if(!hasPlaybackAuth())return connectSpotify(true);
+ jamEmbedOpen=false;
+ closeFullPlayer();sdkOpen=true;sdkConnecting=true;sdkStatus="Connecting Riff Roulette to Spotify…";renderJamUI();
+ const generation=sdkGeneration;
+ try{
+   const Spotify=await spotifySDK();
+   if(generation!==sdkGeneration||!sdkOpen)return;
+   const player=new Spotify.Player({name:"Riff Roulette",volume:Number($("sdkVolume").value)/100,getOAuthToken:callback=>{
+     activeToken().then(token=>{if(generation===sdkGeneration&&sdkOpen)callback(token)}).catch(()=>{if(generation===sdkGeneration)sdkError("Playback authorization expired. Reconnect Spotify in Song library.",true)})
+   }});
+   sdkPlayer=player;
+   const listen=(event,fn)=>player.addListener(event,data=>{if(generation===sdkGeneration&&sdkOpen)fn(data)});
+   listen("ready",data=>{clearTimeout(sdkReadyTimer);sdkConnecting=false;sdkDevice=String(data?.device_id||"");sdkStatus=sdkDevice?"Connected · ready to play":"No playback device returned";renderFullPlayer()});
+   listen("not_ready",()=>{sdkDevice="";sdkState=null;sdkConnecting=false;sdkError("Browser player disconnected. Retry connection.",true)});
+   listen("player_state_changed",state=>{
+     const t=state?.track_window?.current_track;
+     sdkState=state&&t?{position:Number(state.position)||0,duration:Number(state.duration)||0,paused:!!state.paused,track:{id:t.id||"",name:safeString(t.name,150),artist:(t.artists||[]).map(a=>safeString(a.name,120)).filter(Boolean).join(", ")}}:null;
+     sdkStateAt=performance.now();
+     if(sdkDevice)sdkStatus=sdkState?(sdkState.paused?"Paused":"Playing in Riff Roulette"):"Connected · ready to play";
+     renderFullPlayer();
+   });
+   listen("initialization_error",()=>sdkError("Browser playback could not initialise. Try a supported browser or Open in Spotify.",true));
+   listen("authentication_error",()=>sdkError("Spotify did not accept the playback authorization. Reconnect in Song library and enable full playback again.",true));
+   listen("account_error",()=>sdkError("Spotify Premium or SDK access is required for this account.",true));
+   listen("playback_error",data=>sdkError("Spotify could not play this track. Try again or use Open in Spotify."));
+   listen("autoplay_failed",()=>sdkError("Your browser blocked playback. Click Play selected track again."));
+   sdkReadyTimer=setTimeout(()=>{if(generation===sdkGeneration&&!sdkDevice)sdkError("Spotify player did not become ready. Retry or open the track in Spotify.",true)},20000);
+   const connected=await player.connect();
+   if(generation===sdkGeneration&&sdkOpen&&!connected)sdkError("Could not connect the browser player. Retry connection.",true);
+ }catch(e){if(generation===sdkGeneration&&sdkOpen)sdkError(e.message||"Could not open Spotify player.",true)}
+}
+function toggleFullPlayer(){
+ if(sdkOpen){closeFullPlayer();renderFullPlayer();return}
+ if(!hasPlaybackAuth()){connectSpotify(true);return}
+ openFullPlayer();
+}
+async function playSelectedJam(){
+ const selected=jamTracks.find(x=>x.spotifyId===jamSelectedId),player=sdkPlayer,device=sdkDevice,generation=sdkGeneration;
+ if(!selected||!player||!device||sdkCommandBusy||!hasPlaybackAuth())return;
+ sdkCommandBusy=true;sdkStatus="Starting selected backing track…";renderFullPlayer();
+ try{
+   // The user explicitly clicks Play. Target only this browser's Spotify device.
+   if(player.activateElement)await player.activateElement();
+   const start=async(token)=>{
+     if(!sdkOpen||generation!==sdkGeneration||sdkDevice!==device)throw Error("Player closed before playback started.");
+     return requestJSON("https://api.spotify.com/v1/me/player/play?device_id="+encodeURIComponent(device),{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({uris:["spotify:track:"+selected.spotifyId],position_ms:0})});
+   };
+   let token=await activeToken();
+   try{await start(token)}catch(e){if(e.status!==401)throw e;token=await activeToken(true);await start(token)}
+   if(generation===sdkGeneration&&sdkOpen)sdkStatus=sdkState?.track.id===selected.spotifyId&&!sdkState.paused?"Playing in Riff Roulette":"Playback requested";
+ }catch(e){if(generation===sdkGeneration&&sdkOpen)sdkStatus=e.status===403?"Playback denied. Check Premium and SDK permissions.":e.status===404?"Browser player not active. Select Riff Roulette in Spotify Connect, then try again.":"Could not start playback: "+e.message}
+ finally{if(generation===sdkGeneration){sdkCommandBusy=false;renderFullPlayer()}}
+}
+async function toggleJamPlayback(){
+ if(!sdkPlayer||!sdkDevice||!sdkState||sdkCommandBusy)return;
+ const generation=sdkGeneration,player=sdkPlayer,paused=sdkState.paused;sdkCommandBusy=true;renderFullPlayer();
+ try{if(paused&&player.activateElement)await player.activateElement();if(generation!==sdkGeneration)return;await (paused?player.resume():player.pause())}
+ catch(e){if(generation===sdkGeneration)sdkStatus="Could not change playback. "+e.message}
+ finally{if(generation===sdkGeneration){sdkCommandBusy=false;renderFullPlayer()}}
+}
 function playlistIdFromInput(raw){
  const value=String(raw||"").trim();
  if(/^[A-Za-z0-9]{22}$/.test(value))return value;
@@ -343,7 +475,7 @@ function playlistIdFromInput(raw){
 }
 function jamPlaylistURL(){return "https://open.spotify.com/playlist/"+settings.jamPlaylistId}
 function resetJamSession(){
- jamEmbedOpen=false;
+ closeFullPlayer();jamEmbedOpen=false;
  jamGeneration++;jamNextCheck=0;jamSnapshot="";jamPlaylistName="";jamTracks=[];jamSelectedId="";jamCheckedAt="";jamLoaded=false;jamStatus="";
 }
 function pickJamTrack(){
@@ -356,7 +488,7 @@ function renderJamEmbed(selected){
  if(!valid)jamEmbedOpen=false;
  const expanded=!!(valid&&jamEmbedOpen),button=$("jamShowPlayer"),host=$("jamEmbedFrame");
  button.disabled=!valid;
- button.textContent=expanded?"Close player":"Show player";
+ button.textContent=expanded?"Close preview":"Preview";
  button.setAttribute("aria-expanded",String(expanded));$("jamEmbed").hidden=!expanded;
  if(!expanded){
    if(jamEmbedTrackId){host.replaceChildren();jamEmbedTrackId=""}
@@ -391,7 +523,7 @@ function renderJamUI(){
  $("jamRandom").disabled=!jamTracks.length||jamBusy;
  const open=$("jamOpenTrack");open.hidden=!configured;
  if(configured){open.href=selected?selected.link:jamPlaylistURL();open.textContent=selected?"Open in Spotify ↗":"Open playlist ↗"}else open.removeAttribute("href");
- renderJamEmbed(selected);
+ renderJamEmbed(selected);renderFullPlayer(selected);
 }
 function saveJamPlaylist(){
  const id=playlistIdFromInput($("jamPlaylistInput").value);
@@ -409,7 +541,7 @@ function readStore(store,key){try{return JSON.parse(store.getItem(key)||"null")}
 function writeStore(store,key,data){try{store.setItem(key,JSON.stringify(data));return true}catch{return false}}
 function wipeStore(store,key){try{store.removeItem(key)}catch{}}
 function authState(){const x=readStore(getStore("sessionStorage"),SPOTIFY_AUTH)||readStore(getStore("localStorage"),SPOTIFY_AUTH);return x?.clientId===settings.spotifyClientId?x:null}
-function clearAuth(){wipeStore(getStore("sessionStorage"),SPOTIFY_AUTH);wipeStore(getStore("localStorage"),SPOTIFY_AUTH);wipeStore(getStore("sessionStorage"),SPOTIFY_PKCE);resetJamSession()}
+function clearAuth(){authEpoch++;tokenRefreshPromise=null;wipeStore(getStore("sessionStorage"),SPOTIFY_AUTH);wipeStore(getStore("localStorage"),SPOTIFY_AUTH);wipeStore(getStore("sessionStorage"),SPOTIFY_PKCE);resetJamSession()}
 function storeAuth(data){
  if(!writeStore(getStore("sessionStorage"),SPOTIFY_AUTH,data))throw Error("Browser session storage is unavailable.");
  if(settings.rememberSpotify)writeStore(getStore("localStorage"),SPOTIFY_AUTH,data);else wipeStore(getStore("localStorage"),SPOTIFY_AUTH);
@@ -426,29 +558,35 @@ function spotifyUI(message){
 }
 function base64url(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function randomKey(){return base64url(crypto.getRandomValues(new Uint8Array(32)))}
-async function connectSpotify(){
+async function connectSpotify(requestPlayback=false){
  if(!canConnect())return spotifyUI("Open the app through HTTPS or its local server before connecting.");
  const id=$("spotifyClient").value.trim();
  if(!/^[A-Za-z0-9]{32}$/.test(id))return $("spotifyStatus").textContent="Enter the 32-character Client ID from your Spotify app.";
- clearAuth();settings.spotifyClientId=id;settings.rememberSpotify=$("rememberSpotify").checked;save();
+ if(!requestPlayback||id!==settings.spotifyClientId)clearAuth();settings.spotifyClientId=id;settings.rememberSpotify=$("rememberSpotify").checked;save();
  try{const verifier=randomKey(),state=randomKey(),challenge=base64url(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier))));
-   const redirect=redirectURI();if(!writeStore(getStore("sessionStorage"),SPOTIFY_PKCE,{verifier,state,clientId:id,redirect}))throw Error("Session storage is unavailable.");
+   const redirect=redirectURI();if(!writeStore(getStore("sessionStorage"),SPOTIFY_PKCE,{verifier,state,clientId:id,redirect,playback:requestPlayback===true}))throw Error("Session storage is unavailable.");
    const q=new URLSearchParams({client_id:id,response_type:"code",redirect_uri:redirect,state,code_challenge_method:"S256",code_challenge:challenge});
-   // No private-library or playback scopes requested: only accessible playlist metadata is read.
+   // Playback is a separate, user-initiated opt-in. No playlist write scopes are requested.
+   if(requestPlayback===true){q.set("scope",PLAYBACK_SCOPES.join(" "));q.set("show_dialog","true")}
    location.assign("https://accounts.spotify.com/authorize?"+q);
  }catch(e){spotifyUI("Could not start Spotify sign-in. "+e.message)}
 }
-async function requestJSON(url,opts){const controller=new AbortController();const stop=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(url,{...opts,signal:controller.signal});if(!response.ok){const err=Error("Spotify returned HTTP "+response.status+".");err.status=response.status;err.retryAfter=Number(response.headers?.get("Retry-After"))||0;throw err}return await response.json()}finally{clearTimeout(stop)}}
-async function exchangeToken(body,previous){
+async function requestJSON(url,opts){const controller=new AbortController();const stop=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(url,{...opts,signal:controller.signal});if(!response.ok){const err=Error("Spotify returned HTTP "+response.status+".");err.status=response.status;err.retryAfter=Number(response.headers?.get("Retry-After"))||0;throw err}return response.status===204?null:await response.json()}finally{clearTimeout(stop)}}
+async function exchangeToken(body,previous,requestedScope=""){
+ const epoch=authEpoch,clientId=settings.spotifyClientId;
  const d=await requestJSON("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(body)});
+ if(epoch!==authEpoch||clientId!==settings.spotifyClientId)throw Error("Spotify connection changed.");
  if(typeof d.access_token!=="string"||!d.access_token)throw Error("Spotify did not provide an access token.");
- const token={clientId:settings.spotifyClientId,access:d.access_token,refresh:d.refresh_token||previous?.refresh||"",expires:Date.now()+Math.max(10,Number(d.expires_in)||3600)*1000};storeAuth(token);return token;
+ const token={clientId:settings.spotifyClientId,access:d.access_token,refresh:d.refresh_token||previous?.refresh||"",scope:typeof d.scope==="string"?d.scope:previous?.scope||requestedScope,expires:Date.now()+Math.max(10,Number(d.expires_in)||3600)*1000};storeAuth(token);return token;
 }
 async function activeToken(force=false){
  const auth=authState();if(!auth)throw Error("Connect Spotify first.");
  if(!force&&auth.access&&Date.now()<auth.expires-30000)return auth.access;
  if(!auth.refresh)throw Error("Your session expired. Reconnect Spotify.");
- return (await exchangeToken({grant_type:"refresh_token",refresh_token:auth.refresh,client_id:settings.spotifyClientId},auth)).access;
+ if(tokenRefreshPromise)return tokenRefreshPromise;
+ const pending=exchangeToken({grant_type:"refresh_token",refresh_token:auth.refresh,client_id:settings.spotifyClientId},auth).then(data=>data.access);
+ tokenRefreshPromise=pending;
+ try{return await pending}finally{if(tokenRefreshPromise===pending)tokenRefreshPromise=null}
 }
 async function fetchPlaylist(token,playlistId=PLAYLIST_ID,convert=playlistItem){
  const base="https://api.spotify.com/v1/playlists/"+playlistId+"/items";let url=base+"?limit=100&offset=0",total=0,processed=0,unknown=0;const items=new Map(),visited=new Set();
@@ -552,12 +690,19 @@ async function spotifyStartup(){
    history.replaceState(null,"",location.pathname+location.hash);
    $("spotifySetup").open=true;showTab("library");
    if(!pending||params.get("state")!==pending.state||pending.clientId!==settings.spotifyClientId||pending.redirect!==redirectURI())return spotifyUI("Sign-in validation failed. Start the connection again.");
-   if(params.has("error"))return spotifyUI("Spotify authorization was declined or unavailable. No changes were made.");
-   spotifyBusy=true;spotifyUI("Completing read-only sign-in…");
-   try{await exchangeToken({grant_type:"authorization_code",code:params.get("code"),redirect_uri:pending.redirect,client_id:pending.clientId,code_verifier:pending.verifier});spotifyBusy=false;await syncSpotify();await syncJamPlaylist()}catch(e){spotifyBusy=false;clearAuth();spotifyUI("Spotify connection failed. Check your Client ID and registered redirect URL.")}
+   if(params.has("error")){
+     if(authState()){await syncSpotify();await syncJamPlaylist()}
+     return spotifyUI("Spotify authorization was declined or unavailable. Existing playlist access is unchanged.");
+   }
+   spotifyBusy=true;spotifyUI(pending.playback?"Completing playback authorization…":"Completing read-only sign-in…");
+   try{
+     await exchangeToken({grant_type:"authorization_code",code:params.get("code"),redirect_uri:pending.redirect,client_id:pending.clientId,code_verifier:pending.verifier},undefined,pending.playback?PLAYBACK_SCOPES.join(" "):"");
+     spotifyBusy=false;await syncSpotify();await syncJamPlaylist();
+     if(pending.playback){spotifyUI(hasPlaybackAuth()?"Full playback authorized. Return to Practice and select Full player.":"Spotify did not grant full playback permissions. Playlist access remains available.");if(hasPlaybackAuth())showTab("practice")}
+   }catch(e){spotifyBusy=false;if(!authState())clearAuth();spotifyUI("Spotify connection failed. Check your Client ID, registered redirect URL and SDK settings.")}
  }else if(authState()){await syncSpotify();await syncJamPlaylist()}
 }
-$("connectSpotify").onclick=connectSpotify;$("refreshSpotify").onclick=()=>syncSpotify(true);
+$("connectSpotify").onclick=()=>connectSpotify(false);$("refreshSpotify").onclick=()=>syncSpotify(true);
 $("copyRedirect").onclick=async()=>{try{await navigator.clipboard.writeText($("redirectURL").value);notify("Redirect URL copied.")}catch{$("redirectURL").focus();$("redirectURL").select();notify("Copy the selected redirect URL.")}};
 $("autoSpotify").onchange=()=>{settings.autoSpotify=$("autoSpotify").checked;save();spotifyUI();if(settings.autoSpotify){spotifyNextCheck=0;jamNextCheck=0;maybeSpotifyPoll();maybeJamPoll()}};
 function maybeSpotifyPoll(){if(settings.autoSpotify&&!document.hidden&&navigator.onLine!==false&&canConnect()&&authState()&&!spotifyBusy&&!jamBusy&&Date.now()>=Math.max(spotifyNextCheck,spotifyRetryAt))syncSpotify(false)}
@@ -570,7 +715,12 @@ $("spotifyClient").onchange=()=>{const id=$("spotifyClient").value.trim();if(id!
 $("rememberSpotify").onchange=()=>{const auth=authState();settings.rememberSpotify=$("rememberSpotify").checked;if(auth)storeAuth(auth);else if(!settings.rememberSpotify)wipeStore(getStore("localStorage"),SPOTIFY_AUTH);save()};
 $("jamPlaylistInput").value=settings.jamPlaylistId?jamPlaylistURL():"";
 $("jamLoad").onclick=saveJamPlaylist;$("jamRefresh").onclick=()=>syncJamPlaylist(true);$("jamRemove").onclick=removeJamPlaylist;$("jamRandom").onclick=pickJamTrack;
-$("jamShowPlayer").onclick=()=>{jamEmbedOpen=!jamEmbedOpen;renderJamUI()};
+$("jamShowPlayer").onclick=()=>{const opening=!jamEmbedOpen;if(opening)closeFullPlayer();jamEmbedOpen=opening;renderJamUI()};
+$("jamFullPlayer").onclick=toggleFullPlayer;
+$("sdkPlay").onclick=playSelectedJam;$("sdkToggle").onclick=toggleJamPlayback;$("sdkRetry").onclick=openFullPlayer;
+$("sdkVolume").oninput=()=>{if(sdkPlayer&&sdkDevice)sdkPlayer.setVolume(Number($("sdkVolume").value)/100).catch(()=>sdkError("Could not adjust volume."))};
+setInterval(()=>{if(sdkOpen)sdkProgress()},500);
+window.addEventListener("pagehide",closeFullPlayer);
 $("jamPlaylistInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("jamLoad").disabled){e.preventDefault();saveJamPlaylist()}});
 spotifyStartup().catch(()=>{spotifyBusy=false;spotifyUI("Spotify is unavailable. Your offline library remains ready.")});
 </script>
