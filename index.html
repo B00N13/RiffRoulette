@@ -45,7 +45,13 @@
 .jam-full-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .jam-sdk-status{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .jam-sdk-now{font-size:13px;color:var(--text);overflow-wrap:anywhere}
-.jam-sdk-progress{height:5px;background:#363d46;border-radius:6px;overflow:hidden}.jam-sdk-progress>span{display:block;height:100%;width:0;background:var(--accent);border-radius:6px}
+.jam-sdk-progress{--sdk-played:0%;display:block;width:100%;height:24px;min-height:24px;margin:-5px 0;padding:0;border:0;border-radius:6px;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer}
+.jam-sdk-progress::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(to right,var(--accent) 0 var(--sdk-played),#363d46 var(--sdk-played) 100%)}
+.jam-sdk-progress::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(to right,var(--accent) 0 var(--sdk-played),#363d46 var(--sdk-played) 100%)}
+.jam-sdk-progress::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-4px;border:0;border-radius:50%;background:var(--accent)}
+.jam-sdk-progress::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--accent)}
+.jam-sdk-progress:disabled{cursor:default;opacity:.55}
+.jam-sdk-controls #sdkRepeat[aria-pressed="true"]{color:var(--accent);border-color:#94683d;background:#362b20}
 .jam-sdk-times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .jam-sdk-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.jam-sdk-controls button{font-size:13px;min-height:38px;padding:8px 12px}.jam-sdk-volume{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:140px;font-size:13px}.jam-sdk-volume input{width:100px;min-height:26px;padding:0;margin:0;accent-color:var(--accent)}
 @media(max-width:620px){.jam-sdk-controls button{flex:1}.jam-sdk-volume{margin-left:0;flex:1 1 100%}.jam-sdk-volume input{width:100%;flex:1}}
@@ -62,7 +68,7 @@
 <path d="M47 71V33H65C78 33 84 40 84 48C84 55 80 59 74 61L85 71H70L59 58V71Z M59 43V52H65Q72 52 72 47Q72 43 65 43Z" fill="#edb15f" fill-rule="evenodd"/>
 </g></svg><div class="brandtext"><h1>Riff Roulette</h1><p class="tagline">Familiar riffs. Fresh solos.</p></div></div>
 <nav class="tabs" aria-label="App sections" role="tablist"><button role="tab" id="practiceTab" aria-controls="practiceView" aria-selected="true">Practice</button><button role="tab" id="libraryTab" aria-controls="libraryView" aria-selected="false">Song library <span class="tabcount" id="tabCount">0</span></button></nav>
-<span class="app-version" id="appVersion" aria-label="App version 1.4.0">v1.4.0</span>
+<span class="app-version" id="appVersion" aria-label="App version 1.4.1">v1.4.1</span>
 </header>
 <section id="practiceView" role="tabpanel" aria-labelledby="practiceTab">
 <div class="card jam-panel" id="jamPanel" hidden>
@@ -71,9 +77,9 @@
  <div class="jam-full" id="jamFull" hidden>
  <div class="jam-full-head"><span class="spotifylabel">Spotify full playback · Personal use</span><span class="jam-sdk-status" id="sdkStatus" role="status">Not connected</span></div>
  <div class="jam-sdk-now" id="sdkNowPlaying" hidden></div>
- <div class="jam-sdk-progress" id="sdkProgress" role="progressbar" aria-label="Spotify track playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="sdkProgressFill"></span></div>
+ <input class="jam-sdk-progress" type="range" id="sdkProgress" min="0" max="0" step="1" value="0" aria-label="Seek within backing track" aria-valuetext="0:00 of 0:00" title="Click or drag to seek" disabled>
  <div class="jam-sdk-times"><span id="sdkElapsed">0:00</span><span id="sdkDuration">0:00</span></div>
- <div class="jam-sdk-controls"><button class="primary" type="button" id="sdkPlay" disabled>▶ Play selected track</button><button type="button" id="sdkToggle" disabled>Pause</button><button type="button" id="sdkRetry" hidden>Retry connection</button><label class="jam-sdk-volume" for="sdkVolume">Volume <input type="range" id="sdkVolume" min="0" max="100" value="70" disabled></label></div>
+ <div class="jam-sdk-controls"><button class="primary" type="button" id="sdkPlay" disabled>▶ Play selected track</button><button type="button" id="sdkToggle" disabled>Pause</button><button type="button" id="sdkRepeat" aria-pressed="false" title="Repeat the current backing track" disabled>↻ Repeat off</button><button type="button" id="sdkRetry" hidden>Retry connection</button><label class="jam-sdk-volume" for="sdkVolume">Volume <input type="range" id="sdkVolume" min="0" max="100" value="70" disabled></label></div>
  <p class="jam-embed-help">Premium required. Playback uses Spotify and runs independently of the practice timer. If it is unavailable, use Preview or Open in Spotify.</p>
 </div>
  <div class="jam-embed" id="jamEmbed" hidden><div id="jamEmbedFrame"></div><p class="jam-embed-help">Spotify controls playback. If only a preview is available, use Open in Spotify.</p></div>
@@ -354,15 +360,21 @@ let jamBusy=false,jamGeneration=0,jamNextCheck=0,jamSnapshot="",jamPlaylistName=
 let jamEmbedOpen=false,jamEmbedTrackId="";
 const PLAYBACK_SCOPES=["streaming","user-modify-playback-state","user-read-playback-state","user-read-email","user-read-private"];
 let authEpoch=0,tokenRefreshPromise=null;
-let sdkOpen=false,sdkPlayer=null,sdkDevice="",sdkState=null,sdkStateAt=0,sdkGeneration=0,sdkConnecting=false,sdkCommandBusy=false,sdkStatus="Not connected",sdkReadyTimer=0,sdkLoadPromise=null;
+let sdkOpen=false,sdkPlayer=null,sdkDevice="",sdkState=null,sdkStateAt=0,sdkGeneration=0,sdkConnecting=false,sdkCommandBusy=false,sdkStatus="Not connected",sdkReadyTimer=0,sdkLoadPromise=null,sdkScrub=null;
 function hasPlaybackAuth(){const scopes=new Set(String(authState()?.scope||"").split(/\s+/));return scopes.has("streaming")&&scopes.has("user-modify-playback-state")}
 function sdkTime(ms){const n=Math.max(0,Math.floor((Number(ms)||0)/1000));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")}
 function sdkProgress(){
- const duration=sdkState?.duration||0;
- const elapsed=Math.min(duration,Math.max(0,(sdkState?.position||0)+(sdkState&&!sdkState.paused?performance.now()-sdkStateAt:0)));
- const percent=duration?Math.round(elapsed/duration*100):0;
+ const slider=$("sdkProgress"),duration=sdkState?.duration||0;
+ const canSeek=!!(sdkDevice&&sdkPlayer&&sdkState?.track.id&&duration>0);
+ if(!canSeek)sdkScrub=null;
+ const elapsed=Math.min(duration,Math.max(0,sdkScrub??((sdkState?.position||0)+(sdkState&&!sdkState.paused?performance.now()-sdkStateAt:0))));
+ const percent=duration?elapsed/duration*100:0;
+ slider.disabled=!canSeek||sdkCommandBusy;
+ slider.max=String(Math.ceil(duration/1000));
+ if(sdkScrub===null)slider.value=String(Math.round(elapsed/1000));
+ slider.style.setProperty("--sdk-played",percent+"%");
+ slider.setAttribute("aria-valuetext",sdkTime(elapsed)+" of "+sdkTime(duration));
  $("sdkElapsed").textContent=sdkTime(elapsed);$("sdkDuration").textContent=sdkTime(duration);
- $("sdkProgressFill").style.width=percent+"%";$("sdkProgress").setAttribute("aria-valuenow",String(percent));
 }
 function renderFullPlayer(selected=jamTracks.find(x=>x.spotifyId===jamSelectedId)){
  const authorized=hasPlaybackAuth(),valid=!!selected&&/^[A-Za-z0-9]{22}$/.test(selected.spotifyId);
@@ -378,13 +390,17 @@ function renderFullPlayer(selected=jamTracks.find(x=>x.spotifyId===jamSelectedId
  $("sdkPlay").textContent=actual?.id===selected?.spotifyId?"↻ Restart selected track":"▶ Play selected track";
  $("sdkToggle").disabled=!sdkDevice||!sdkState||sdkCommandBusy;
  $("sdkToggle").textContent=sdkState?.paused?"▶ Resume":"Ⅱ Pause";
+ const repeatOn=sdkState?.repeatMode===2;
+ $("sdkRepeat").disabled=!sdkDevice||!sdkState||sdkCommandBusy;
+ $("sdkRepeat").setAttribute("aria-pressed",String(repeatOn));
+ $("sdkRepeat").textContent=repeatOn?"↻ Repeat on":"↻ Repeat off";
  $("sdkVolume").disabled=!sdkDevice;
  $("sdkRetry").hidden=sdkConnecting||!!sdkDevice;
  sdkProgress();
 }
 function closeFullPlayer(){
  sdkGeneration++;clearTimeout(sdkReadyTimer);sdkReadyTimer=0;
- const player=sdkPlayer;sdkPlayer=null;sdkOpen=false;sdkDevice="";sdkState=null;sdkConnecting=false;sdkCommandBusy=false;sdkStatus="Not connected";
+ const player=sdkPlayer;sdkPlayer=null;sdkOpen=false;sdkDevice="";sdkState=null;sdkScrub=null;sdkConnecting=false;sdkCommandBusy=false;sdkStatus="Not connected";
  if(player)try{player.disconnect()}catch{}
 }
 function spotifySDK(){
@@ -423,7 +439,8 @@ async function openFullPlayer(){
    listen("not_ready",()=>{sdkDevice="";sdkState=null;sdkConnecting=false;sdkError("Browser player disconnected. Retry connection.",true)});
    listen("player_state_changed",state=>{
      const t=state?.track_window?.current_track;
-     sdkState=state&&t?{position:Number(state.position)||0,duration:Number(state.duration)||0,paused:!!state.paused,track:{id:t.id||"",name:safeString(t.name,150),artist:(t.artists||[]).map(a=>safeString(a.name,120)).filter(Boolean).join(", ")}}:null;
+     if(!t||t.id!==sdkState?.track.id)sdkScrub=null;
+     sdkState=state&&t?{position:Number(state.position)||0,duration:Number(state.duration)||0,paused:!!state.paused,repeatMode:Number.isInteger(state.repeat_mode)?state.repeat_mode:(sdkState?.repeatMode??0),track:{id:t.id||"",name:safeString(t.name,150),artist:(t.artists||[]).map(a=>safeString(a.name,120)).filter(Boolean).join(", ")}}:null;
      sdkStateAt=performance.now();
      if(sdkDevice)sdkStatus=sdkState?(sdkState.paused?"Paused":"Playing in Riff Roulette"):"Connected · ready to play";
      renderFullPlayer();
@@ -465,6 +482,34 @@ async function toggleJamPlayback(){
  const generation=sdkGeneration,player=sdkPlayer,paused=sdkState.paused;sdkCommandBusy=true;renderFullPlayer();
  try{if(paused&&player.activateElement)await player.activateElement();if(generation!==sdkGeneration)return;await (paused?player.resume():player.pause())}
  catch(e){if(generation===sdkGeneration)sdkStatus="Could not change playback. "+e.message}
+ finally{if(generation===sdkGeneration){sdkCommandBusy=false;renderFullPlayer()}}
+}
+async function seekJamPlayback(){
+ const target=sdkScrub,player=sdkPlayer,device=sdkDevice,generation=sdkGeneration,track=sdkState?.track.id;
+ if(target===null||!player||!device||!track||sdkCommandBusy){sdkScrub=null;sdkProgress();return}
+ sdkCommandBusy=true;renderFullPlayer();
+ try{
+   await player.seek(Math.min(sdkState.duration,Math.max(0,Math.round(target))));
+   if(generation===sdkGeneration&&sdkDevice===device&&sdkState?.track.id===track){
+     sdkState.position=target;sdkStateAt=performance.now();
+   }
+ }catch(e){if(generation===sdkGeneration&&sdkDevice===device)sdkStatus="Could not seek. "+e.message}
+ finally{if(generation===sdkGeneration){sdkScrub=null;sdkCommandBusy=false;renderFullPlayer()}}
+}
+async function toggleJamRepeat(){
+ const device=sdkDevice,generation=sdkGeneration;
+ if(!sdkPlayer||!device||!sdkState||sdkCommandBusy||!hasPlaybackAuth())return;
+ const repeatOn=sdkState.repeatMode!==2;
+ sdkCommandBusy=true;renderFullPlayer();
+ try{
+   const change=async token=>{
+     if(!sdkOpen||generation!==sdkGeneration||sdkDevice!==device)throw Error("Player closed before repeat was changed.");
+     return requestJSON("https://api.spotify.com/v1/me/player/repeat?state="+(repeatOn?"track":"off")+"&device_id="+encodeURIComponent(device),{method:"PUT",headers:{Authorization:"Bearer "+token}});
+   };
+   let token=await activeToken();
+   try{await change(token)}catch(e){if(e.status!==401)throw e;token=await activeToken(true);await change(token)}
+   if(generation===sdkGeneration&&sdkDevice===device&&sdkState)sdkState.repeatMode=repeatOn?2:0;
+ }catch(e){if(generation===sdkGeneration&&sdkDevice===device)sdkStatus="Could not change repeat: "+e.message}
  finally{if(generation===sdkGeneration){sdkCommandBusy=false;renderFullPlayer()}}
 }
 function playlistIdFromInput(raw){
@@ -717,7 +762,10 @@ $("jamPlaylistInput").value=settings.jamPlaylistId?jamPlaylistURL():"";
 $("jamLoad").onclick=saveJamPlaylist;$("jamRefresh").onclick=()=>syncJamPlaylist(true);$("jamRemove").onclick=removeJamPlaylist;$("jamRandom").onclick=pickJamTrack;
 $("jamShowPlayer").onclick=()=>{const opening=!jamEmbedOpen;if(opening)closeFullPlayer();jamEmbedOpen=opening;renderJamUI()};
 $("jamFullPlayer").onclick=toggleFullPlayer;
-$("sdkPlay").onclick=playSelectedJam;$("sdkToggle").onclick=toggleJamPlayback;$("sdkRetry").onclick=openFullPlayer;
+$("sdkPlay").onclick=playSelectedJam;$("sdkToggle").onclick=toggleJamPlayback;$("sdkRepeat").onclick=toggleJamRepeat;$("sdkRetry").onclick=openFullPlayer;
+$("sdkProgress").oninput=()=>{if(!sdkState||!sdkDevice||sdkCommandBusy)return;sdkScrub=Math.min(sdkState.duration,Math.max(0,Number($("sdkProgress").value)*1000));sdkProgress()};
+$("sdkProgress").onchange=seekJamPlayback;
+$("sdkProgress").onpointercancel=$("sdkProgress").onblur=()=>{if(!sdkCommandBusy){sdkScrub=null;sdkProgress()}};
 $("sdkVolume").oninput=()=>{if(sdkPlayer&&sdkDevice)sdkPlayer.setVolume(Number($("sdkVolume").value)/100).catch(()=>sdkError("Could not adjust volume."))};
 setInterval(()=>{if(sdkOpen)sdkProgress()},500);
 window.addEventListener("pagehide",closeFullPlayer);
