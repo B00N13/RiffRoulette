@@ -53,7 +53,7 @@
 <path d="M47 71V33H65C78 33 84 40 84 48C84 55 80 59 74 61L85 71H70L59 58V71Z M59 43V52H65Q72 52 72 47Q72 43 65 43Z" fill="#edb15f" fill-rule="evenodd"/>
 </g></svg><div class="brandtext"><h1>Riff Roulette</h1><p class="tagline">Familiar riffs. Fresh solos.</p></div></div>
 <nav class="tabs" aria-label="App sections" role="tablist"><button role="tab" id="practiceTab" aria-controls="practiceView" aria-selected="true">Practice</button><button role="tab" id="libraryTab" aria-controls="libraryView" aria-selected="false">Song library <span class="tabcount" id="tabCount">0</span></button></nav>
-<span class="app-version" id="appVersion" aria-label="App version 1.3.0">v1.3.0</span>
+<span class="app-version" id="appVersion" aria-label="App version 1.3.1">v1.3.1</span>
 </header>
 <section id="practiceView" role="tabpanel" aria-labelledby="practiceTab">
 <div class="card jam-panel" id="jamPanel" hidden>
@@ -65,7 +65,7 @@
 <aside class="card settings">
 <h2>Session settings</h2>
 <div class="field"><label for="interval">New prompt every</label><div class="interval"><input id="interval" type="number" min="5" max="600" step="1" inputmode="numeric" value="30"><span class="muted">seconds</span></div><div class="presets"><button data-secs="15">15s</button><button data-secs="30">30s</button><button data-secs="45">45s</button><button data-secs="60">60s</button></div></div>
-<label>Prompt type<select id="typeFilter"><option value="All">All references</option><option>Riff</option><option>Solo</option><option>Lick</option><option>Groove</option><option value="Other">Other / unclassified</option></select></label><p class="prompt-filter-help">Songs can belong to more than one type.</p>
+<label>Prompt type<select id="typeFilter"><option value="All">All references</option><option value="Riff">Riff</option><option value="Solo">Solo</option><option value="Lick">Lick</option><option value="Groove">Groove</option><option value="Other">Other / unclassified</option></select></label><p class="prompt-filter-help">Songs can belong to more than one type.</p>
 <div class="field"><label for="mode">Selection</label><select id="mode"><option value="shuffle">Shuffle · no repeats in a round</option><option value="random">Random · avoid immediate repeats</option></select></div>
 <label class="checklabel preview-setting"><input type="checkbox" id="showNextUp" checked> Show next up</label>
 <div class="stats"><div class="stat"><strong id="eligibleCount">0</strong><span>Available</span></div><div class="stat"><strong id="sessionCount">0</strong><span>Prompts shown</span></div></div>
@@ -94,7 +94,7 @@
  <div class="actions jam-actions"><button type="button" id="jamRefresh" disabled>Refresh jam tracks</button><button type="button" class="ghost" id="jamRemove" disabled>Remove playlist</button></div>
  <p id="jamStatus" class="small muted jam-status" role="status"></p>
 </div>
-<div class="libtools"><input id="search" placeholder="Search songs, artists or notes…" type="search" aria-label="Search library"><select id="libFilter" aria-label="Filter by type"><option value="All">All types</option><option>Riff</option><option>Solo</option><option>Lick</option><option>Groove</option><option value="Other">Other / unclassified</option></select><span id="listCount" class="muted small"></span></div>
+<div class="libtools"><input id="search" placeholder="Search songs, artists or notes…" type="search" aria-label="Search library"><select id="libFilter" aria-label="Filter by type"><option value="All">All types</option><option value="Riff">Riff</option><option value="Solo">Solo</option><option value="Lick">Lick</option><option value="Groove">Groove</option><option value="Other">Other / unclassified</option></select><span id="listCount" class="muted small"></span></div>
 <div class="list" id="entries"></div>
 <div class="libfoot"><div class="storage" id="storageStatus">Saved in this browser. Export a JSON backup to move devices.</div><div class="actions"><button class="ghost" id="starter">Restore bundled playlist</button><button class="danger" id="clear">Clear library</button></div></div>
 </section>
@@ -146,7 +146,9 @@ try{
  const raw=localStorage.getItem(STORAGE);if(raw===null){library=seed()}else{const a=JSON.parse(raw);if(!Array.isArray(a))throw Error("Invalid library");library=a.map(x=>{const item=normalise(x);if(item&&typeof x.id==="string"&&x.id)item.id=x.id;return item}).filter(Boolean)}
  const saved=JSON.parse(localStorage.getItem(SETTINGS)||"{}");
  if(Number.isInteger(saved.seconds)&&saved.seconds>=5&&saved.seconds<=600)settings.seconds=saved.seconds;
- if(["All",...types].includes(saved.type))settings.type=saved.type;
+ // Migrate old versions that accidentally persisted a label such as "Riff · 92 · 0".
+ const restoredType=typeof saved.type==="string"?saved.type.split(" · ")[0].trim():"";
+ if(["All",...types].includes(restoredType))settings.type=restoredType;
  if(["shuffle","random"].includes(saved.mode))settings.mode=saved.mode;
  settings.showNextUp=saved.showNextUp!==false;
  settings.playlistImported=saved.playlistImported===true;
@@ -315,7 +317,7 @@ $("importFile").onchange=async()=>{const f=$("importFile").files[0];$("importFil
 $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({format:"riff-roulette",version:2,library},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Riff_Roulette_Library.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);notify("Library backup exported.")};
 $("practiceTab").onclick=()=>showTab("practice");$("libraryTab").onclick=$("manage").onclick=()=>showTab("library");$("add").onclick=()=>openEditor();$("closeEditor").onclick=$("cancel").onclick=closeEditor;
 $("search").oninput=renderLibrary;$("libFilter").onchange=renderLibrary;$("interval").onchange=()=>setSeconds(Number($("interval").value));document.querySelectorAll("[data-secs]").forEach(b=>b.onclick=()=>setSeconds(Number(b.dataset.secs)));
-$("typeFilter").value=settings.type;$("typeFilter").onchange=()=>{settings.type=$("typeFilter").value;save();poolChanged()};
+$("typeFilter").value=settings.type;$("typeFilter").onchange=()=>{const value=$("typeFilter").value;settings.type=["All",...types].includes(value)?value:"All";$("typeFilter").value=settings.type;save();poolChanged()};
 $("mode").value=settings.mode;$("mode").onchange=()=>{settings.mode=$("mode").value;deck=[];queuedId=null;save();renderPrompt()};
 $("showNextUp").checked=settings.showNextUp;$("showNextUp").onchange=()=>{settings.showNextUp=$("showNextUp").checked;save();renderNavigation();schedulePromptFit()};
 $("startPause").onclick=startPause;$("previous").onclick=previousPrompt;$("next").onclick=newPrompt;$("stop").onclick=stopSession;
