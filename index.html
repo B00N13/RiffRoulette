@@ -94,16 +94,15 @@
 @media(max-width:620px){.jam-mini{flex:0 1 auto;width:100%}.jam-panel:not(.full-open) .jam-panel-info{flex:0 1 auto}.jam-mini button{width:38px;height:38px;min-height:38px}}
 /* Two clean pause bars, independent of the device's symbol font. */
 button.pause-icon::before{content:"";display:inline-block;box-sizing:border-box;width:.66em;height:.85em;border-inline:.19em solid currentColor;margin-right:.38em;vertical-align:-.075em}
-/* Independent practice countdown wheel; its status remains upright. */
-.stage-top{align-items:flex-start}
+/* v1.4.10 — Roulette wheel behind the current song: 300px diameter, 32px radial thickness. */
+.stage-top{position:relative;z-index:2;align-items:center}
 .stage-top .timer{margin-top:2px}
-.practice-wheel{position:relative;display:grid;place-items:center;width:94px;height:94px;flex:none;margin:-9px 0 0 -10px;isolation:isolate}
-.practice-wheel-art{position:absolute;inset:0;width:100%;height:100%;color:#7c6549;pointer-events:none;z-index:0}
-#practiceWheelRing{transform-box:view-box;transform-origin:50% 50%;opacity:.64}
-.practice-wheel.is-spinning #practiceWheelRing{color:#b58c54;opacity:.83}
-.practice-wheel .status{position:relative;z-index:1;font-size:12px;gap:5px;letter-spacing:0;white-space:nowrap}
-.practice-wheel .status:before{width:7px;height:7px;flex:none}
-@media(max-width:740px){.practice-wheel{width:76px;height:76px;margin:-4px 0 0 -4px}.practice-wheel .status{font-size:11px;gap:4px}.practice-wheel .status:before{width:6px;height:6px}}
+.prompt-shell{position:relative;isolation:isolate;display:flex;flex:1 1 0;min-height:0;min-width:0;container-type:size}
+.prompt-shell .prompt{position:relative;z-index:1;width:100%;flex:1 1 0}
+.practice-wheel{position:absolute;left:50%;top:50%;width:min(300px,100%);width:min(300px,100cqw,100cqh);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.20;pointer-events:none;z-index:0}
+#practiceWheelRing{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from -5deg,#d9a65f 0deg 11deg,transparent 11deg 15deg);-webkit-mask:radial-gradient(circle closest-side,transparent 0 78.666667%,#000 78.666667% 100%);mask:radial-gradient(circle closest-side,transparent 0 78.666667%,#000 78.666667% 100%);transform-origin:center}
+.song{color:#f5f4ef}
+.next-up,.progress{position:relative;z-index:2}
 /* Keep the rotating line at a consistent height beside the logo. */
 .tagline{white-space:nowrap;min-height:1.15em}
 @media(max-width:360px){.brand .tagline{font-size:12px}}
@@ -120,7 +119,7 @@ button.pause-icon::before{content:"";display:inline-block;box-sizing:border-box;
 <path d="M47 71V33H65C78 33 84 40 84 48C84 55 80 59 74 61L85 71H70L59 58V71Z M59 43V52H65Q72 52 72 47Q72 43 65 43Z" fill="#edb15f" fill-rule="evenodd"/>
 </g></svg><div class="brandtext"><h1>Riff Roulette</h1><p class="tagline" id="tagline">Familiar riffs. Fresh solos.</p></div></div>
 <nav class="tabs" aria-label="App sections" role="tablist"><button role="tab" id="practiceTab" aria-controls="practiceView" aria-selected="true">Practice</button><button role="tab" id="libraryTab" aria-controls="libraryView" aria-selected="false">Song library <span class="tabcount" id="tabCount">0</span></button></nav>
-<span class="app-version" id="appVersion" aria-label="App version 1.4.9">v1.4.9</span>
+<span class="app-version" id="appVersion" aria-label="App version 1.4.10">v1.4.10</span>
 </header>
 <section id="practiceView" role="tabpanel" aria-labelledby="practiceTab">
 <div class="card jam-panel" id="jamPanel" hidden>
@@ -152,8 +151,11 @@ button.pause-icon::before{content:"";display:inline-block;box-sizing:border-box;
 </aside>
 <section class="card practice" id="practiceCard" aria-label="Practice prompt">
 <div class="stage" id="stage">
-<div class="stage-top"><div class="practice-wheel" id="practiceWheel"><svg class="practice-wheel-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="47" fill="none" stroke="#42454b" stroke-width="1.2"/><g id="practiceWheelRing"><circle cx="50" cy="50" r="41" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="8.1 4.78"/><path d="M50 6l-2 5h4z" fill="currentColor"/></g><circle cx="50" cy="50" r="35" fill="none" stroke="#3b4047" stroke-width="1"/></svg><span class="status" id="status">Ready</span></div><span class="timer" id="clock" aria-label="Seconds remaining">0:30</span></div>
+<div class="stage-top"><span class="status" id="status">Ready</span><span class="timer" id="clock" aria-label="Seconds remaining">0:30</span></div>
+<div class="prompt-shell">
+<div class="practice-wheel" id="practiceWheel" aria-hidden="true" hidden><div id="practiceWheelRing"></div></div>
 <div class="prompt" id="promptArea" aria-live="polite" aria-atomic="true"><div class="prompt-content" id="promptContent"><span class="type" id="promptType" hidden></span><div id="promptSong" class="song">Ready to jam?</div><div class="artist" id="promptArtist">Start your backing track, then press Start.</div><div class="cue" id="promptCue"></div><a class="reference" id="promptLink" target="_blank" rel="noopener noreferrer" hidden>Open your reference ↗</a></div></div>
+</div>
 <div id="nextUp" class="next-up" hidden><div class="next-up-label">Next up</div><div id="nextUpSong" class="next-up-song"></div></div>
 <div class="progress" role="progressbar" aria-label="Time remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="meter"></span></div>
 </div>
@@ -265,7 +267,7 @@ function refreshCounts(){ const available=library.filter(x=>x.enabled&&x.playlis
 function timeString(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 let practiceSpinFrame=0,nextUpText="";
 function practiceSpinTiming(){
- const total=settings.seconds*1000,spinWindow=Math.min(7000,total);
+ const total=settings.seconds*1000,spinWindow=Math.min(5000,total);
  const remaining=kind==="running"?Math.max(0,deadline-performance.now()):left;
  const active=!!current&&kind!=="ready";
  const progress=active?Math.max(0,Math.min(1,(total-remaining)/spinWindow)):0;
@@ -274,17 +276,18 @@ function practiceSpinTiming(){
 function renderNextUpReveal(pending){
  // Reserve the preview line but keep the title and tooltip blank while spinning.
  const el=$("nextUpSong"),text=pending?"":nextUpText;
+ $("nextUp").querySelector(".next-up-label").style.visibility=pending?"hidden":"visible";
  if(el.textContent!==text)el.textContent=text;
  if(el.title!==text)el.title=text;
 }
 function renderPracticeWheel(){
  const {progress,pending}=practiceSpinTiming();
  const reduced=!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
- // Four full turns, slowing to a stop seven seconds into the new prompt.
+ // Four full turns, slowing to a stop five seconds into the new prompt.
  const angle=reduced?0:1440*(1-Math.pow(1-progress,3));
  $("practiceWheelRing").style.transform="rotate("+angle+"deg)";
  const spinning=pending&&kind==="running"&&!reduced;
- $("practiceWheel").classList.toggle("is-spinning",spinning);
+ $("practiceWheel").hidden=!current||kind==="ready";
  renderNextUpReveal(pending);
  const animate=spinning&&!document.hidden&&activeTab==="practice"&&typeof requestAnimationFrame==="function";
  if(animate&&!practiceSpinFrame)practiceSpinFrame=requestAnimationFrame(()=>{practiceSpinFrame=0;renderPracticeWheel()});
